@@ -1,5 +1,6 @@
 package com.revature.util;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
 
 import org.h2.jdbcx.JdbcDataSource;
@@ -39,4 +40,9 @@ public class ConnectionUtil {
 
 		return null;
 	}
+
+    public PreparedStatement PreparedStatement(String sql) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'PreparedStatement'");
+    }
 }

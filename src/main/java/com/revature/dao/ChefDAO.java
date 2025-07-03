@@ -5,8 +5,12 @@ import com.revature.util.PageOptions;
 import com.revature.model.Chef;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 
 
 /**
@@ -31,7 +35,7 @@ public class ChefDAO {
      * @param connectionUtil the utility used to connect to the database
      */
     public ChefDAO(ConnectionUtil connectionUtil) {
-        
+        this.connectionUtil = connectionUtil;
     }
 
     /**
@@ -40,7 +44,16 @@ public class ChefDAO {
      * @return a list of all Chef objects
      */
     public List<Chef> getAllChefs() {
-        return null;
+        
+       try {
+            // Assuming a method to get a connection and execute a query
+            ResultSet set = connectionUtil.getConnection().createStatement().executeQuery("SELECT * FROM CHEF ORDER BY id");
+            return mapRows(set);
+        } catch (SQLException e) {
+            e.printStackTrace();
+        return Collections.emptyList(); // Return an empty list in case of an error
+        }
+
     }
 
     /**
@@ -50,7 +63,14 @@ public class ChefDAO {
      * @return a paginated list of Chef objects
      */
     public Page<Chef> getAllChefs(PageOptions pageOptions) {
-        return null;
+         try (Connection connection = connectionUtil.getConnection();
+             Statement statement = connection.createStatement();
+             ResultSet resultSet = statement.executeQuery("SELECT * FROM CHEF ORDER BY id")) {
+            return pageResults(resultSet, pageOptions);
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return new Page<>(pageOptions.getPageNumber(), pageOptions.getPageSize(), 0, 0, Collections.emptyList());
+        }
     }
 
     /**
@@ -60,7 +80,19 @@ public class ChefDAO {
      * @return the Chef object, if found.
      */
     public Chef getChefById(int id) {
-        return null;
+         String sql = "SELECT * FROM CHEF WHERE id = ?";
+        try {
+            PreparedStatement ps = connectionUtil.getConnection().prepareStatement(sql);
+            ps.setInt(1, id);
+            ResultSet set = ps.executeQuery();
+            if (set.next()) {
+                return mapSingleRow(set);
+            }
+            
+        } catch (SQLException e) {
+            e.printStackTrace();
+    }
+        return null; // Return null if no Chef is found or an error occurs
     }
 
     /**
@@ -70,6 +102,22 @@ public class ChefDAO {
      * @return the unique identifier of the created Chef.
      */
     public int createChef(Chef chef) {
+        String sql = "INSERT INTO CHEF (username, email, password, isAdmin) VALUES (?, ?, ?, ?)";
+        try {
+            PreparedStatement ps = connectionUtil.getConnection().prepareStatement(sql, PreparedStatement.RETURN_GENERATED_KEYS);
+            ps.setString(1, chef.getUsername());
+            ps.setString(2, chef.getEmail());
+            ps.setString(3, chef.getPassword());
+            ps.setBoolean(4, chef.isAdmin()); 
+            ps.executeUpdate();
+            
+            ResultSet generatedKeys = ps.getGeneratedKeys();
+            if (generatedKeys.next()) {
+                return generatedKeys.getInt(1); // Return the generated id
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
         return 0;
     }
 
@@ -79,7 +127,18 @@ public class ChefDAO {
      * @param chef the Chef object containing updated information.
      */
     public void updateChef(Chef chef) {
-        
+          String sql = "UPDATE CHEF SET username = ?, email = ?, password = ?, isAdmin = ? WHERE id = ?";
+        try {
+            PreparedStatement ps = connectionUtil.getConnection().prepareStatement(sql);
+            ps.setString(1, chef.getUsername());
+            ps.setString(2, chef.getEmail());
+            ps.setString(3, chef.getPassword());
+            ps.setBoolean(4, chef.isAdmin());
+            ps.setInt(5, chef.getId());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
     }
 
     /**
@@ -88,7 +147,14 @@ public class ChefDAO {
      * @param chef the Chef object to be deleted.
      */
     public void deleteChef(Chef chef) {
-        
+         String sql = "DELETE FROM CHEF WHERE id = ?";
+        try {
+            PreparedStatement ps = connectionUtil.getConnection().prepareStatement(sql);
+            ps.setInt(1, chef.getId());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
     }
 
     /**
@@ -98,7 +164,16 @@ public class ChefDAO {
      * @return a list of Chef objects that match the search term.
      */
     public List<Chef> searchChefsByTerm(String term) {
-        return null;
+        String sql = "SELECT * FROM CHEF WHERE username ILIKE ? ORDER BY id";
+        try {
+            PreparedStatement ps = connectionUtil.getConnection().prepareStatement(sql);
+            ps.setString(1, "%" + term + "%");
+            ResultSet rs = ps.executeQuery();
+            return mapRows(rs);
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return Collections.emptyList();
     }
 
     /**
@@ -109,7 +184,16 @@ public class ChefDAO {
      * @return a paginated list of Chef objects that match the search term
      */
     public Page<Chef> searchChefsByTerm(String term, PageOptions pageOptions) {
-        return null;
+        String sql = "SELECT * FROM CHEF WHERE username ILIKE ? ORDER BY id";
+        try {
+            PreparedStatement ps = connectionUtil.getConnection().prepareStatement(sql);
+            ps.setString(1, "%" + term + "%");
+            ResultSet set = ps.executeQuery();
+            return pageResults(set, pageOptions);
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return new Page<>(pageOptions.getPageNumber(), pageOptions.getPageSize(), 0, 0, Collections.emptyList());
+        }
     }
 
     

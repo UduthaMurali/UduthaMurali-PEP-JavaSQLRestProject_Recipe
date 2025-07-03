@@ -1,5 +1,6 @@
 package com.revature.model;
 
+import java.sql.Date;
 import java.util.List;
 
 /**
@@ -45,7 +46,11 @@ public class Recipe {
     }
 
     // getters and setters
-    public int getId() {
+     public int getId() {
+        return id;
+    }
+
+    public int getId(int i) {
         return id;
     }
 
@@ -127,5 +132,20 @@ public class Recipe {
                ", instructions='" + instructions + '\'' +
                ", author=" + (author != null ? author.getUsername() : "Unknown") +
                '}';
+    }
+
+    public void getName(String string) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'getName'");
+    }
+
+    public void getInstructions(int int1) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'getInstructions'");
+    }
+
+    public void getAuthor(Date date) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'getAuthor'");
     }
 }

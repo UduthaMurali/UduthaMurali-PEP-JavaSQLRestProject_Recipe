@@ -1,5 +1,6 @@
 package com.revature.dao;
-
+import java.sql.PreparedStatement;
+//import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -47,17 +48,27 @@ public class RecipeDAO {
      * @param connectionUtil - the utility used to connect to the database
 	 */
 	public RecipeDAO(ChefDAO chefDAO, IngredientDAO ingredientDAO, ConnectionUtil connectionUtil) {
-		
+		this.chefDAO=chefDAO;
+		this.ingredientDAO=ingredientDAO;
+		this.connectionUtil=connectionUtil;
 	}
 
     /**
-     * TODO: Retrieves all recipes from the database.
+     * 
      * 
      * @return a list of all Recipe objects
      */
 
     public List<Recipe> getAllRecipes() {
-        return(null);
+		List<Recipe> recipes = new ArrayList<>();
+		try {
+			ResultSet set = connectionUtil.getConnection().createStatement().executeQuery("SELECT * FROM RECIPE ORDER BY id");
+			recipes = mapRows(set);
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}
+		return recipes;
+        
     }
 
     /**
@@ -67,7 +78,13 @@ public class RecipeDAO {
      * @return a paginated list of Recipe objects
      */
     public Page<Recipe> getAllRecipes(PageOptions pageOptions) {
-        return null;
+        try (var conn = connectionUtil.getConnection();
+         var stmt = conn.prepareStatement("SELECT * FROM recipes ORDER BY id")) {
+        var rs = stmt.executeQuery();
+        return pageResults(rs, pageOptions);
+    } catch (SQLException e) {
+        throw new RuntimeException(e);
+    }
     }
 
     /**
@@ -78,7 +95,17 @@ public class RecipeDAO {
      */
 
     public List<Recipe> searchRecipesByTerm(String term) {
-        return null;
+        try (var conn = connectionUtil.getConnection();
+         var stmt = conn.prepareStatement(
+                 "SELECT * FROM recipes WHERE LOWER(name) LIKE ? OR LOWER(instructions) LIKE ? ORDER BY id")) {
+        String searchTerm = "%" + term.toLowerCase() + "%";
+        stmt.setString(1, searchTerm);
+        stmt.setString(2, searchTerm);
+        var rs = stmt.executeQuery();
+        return mapRows(rs);
+    } catch (SQLException e) {
+        throw new RuntimeException(e);
+    }
     }
 
     /**
@@ -90,7 +117,17 @@ public class RecipeDAO {
      */
 
     public Page<Recipe> searchRecipesByTerm(String term, PageOptions pageOptions) {
-        return null;
+          try (var conn = connectionUtil.getConnection();
+         var stmt = conn.prepareStatement(
+                 "SELECT * FROM recipes WHERE LOWER(name) LIKE ? OR LOWER(instructions) LIKE ? ORDER BY id")) {
+        String searchTerm = "%" + term.toLowerCase() + "%";
+        stmt.setString(1, searchTerm);
+        stmt.setString(2, searchTerm);
+        var rs = stmt.executeQuery();
+        return pageResults(rs, pageOptions);
+    } catch (SQLException e) {
+        throw new RuntimeException(e);
+    }
     }
 
     /**
@@ -101,7 +138,17 @@ public class RecipeDAO {
      */
 
     public Recipe getRecipeById(int id) {
-        return null;
+    try (PreparedStatement ps = connectionUtil.getConnection().prepareStatement("SELECT * FROM RECIPE WHERE id = ?")) {
+		ps.setInt(1, id);
+		ResultSet set = ps.executeQuery();
+		if (set.next()) {
+			return mapSingleRow(set); // mapSingleRow fetches the CHEF details using chefDAO.getChefById
+		}
+		System.out.println("No recipe found with ID: " + id);
+	} catch (SQLException e) {
+		e.printStackTrace();
+	}
+	return null;
     }
         
 
@@ -113,7 +160,26 @@ public class RecipeDAO {
      */
 
     public int createRecipe(Recipe recipe) {
-        return(0);
+     try (PreparedStatement ps = connectionUtil.getConnection()
+				.prepareStatement("INSERT INTO RECIPE (name, instructions, chef_id) VALUES (?, ?, ?)",
+				PreparedStatement.RETURN_GENERATED_KEYS)) {
+			ps.setString(1, recipe.getName());
+			ps.setString(2, recipe.getInstructions());
+			ps.setInt(3, recipe.getAuthor().getId());
+			int rowsAffected = ps.executeUpdate();
+			if (rowsAffected > 0) {
+				try (ResultSet generatedKeys = ps.getGeneratedKeys()) {
+					if (generatedKeys.next()) {
+						return generatedKeys.getInt(1); // Return the ID of the newly created recipe
+					}
+					return(0);
+				}
+			}
+			return(0);
+		} catch (SQLException e) {
+			e.printStackTrace();
+			return(0);
+		}
     }
 
     /**
@@ -123,7 +189,20 @@ public class RecipeDAO {
      */
 
     public void updateRecipe(Recipe recipe) {
-        
+       try (PreparedStatement ps = connectionUtil.getConnection()
+				.prepareStatement("UPDATE RECIPE SET instructions = ?, chef_id = ? WHERE id = ?")) {
+			ps.setString(1, recipe.getInstructions());
+			ps.setInt(2, recipe.getAuthor().getId());
+			ps.setInt(3, recipe.getId());
+			int rowsAffected = ps.executeUpdate();
+			if (rowsAffected == 0) {
+				System.out.println("No recipe found with ID: " + recipe.getId());
+			} else {
+				System.out.println("Recipe with ID: " + recipe.getId() + " updated successfully.");
+			}
+				} catch (SQLException e) {
+			e.printStackTrace();
+				}
     }
 
     /**
@@ -133,7 +212,15 @@ public class RecipeDAO {
      */
 
     public void deleteRecipe(Recipe recipe) {
-        
+        try (PreparedStatement ps = connectionUtil.getConnection()
+				.prepareStatement("DELETE FROM RECIPE WHERE id = ?")) {
+			ps.setInt(1, recipe.getId());
+			ps.executeUpdate();
+			ps.setInt(1, recipe.getId());
+			ps.executeUpdate();
+				} catch (SQLException e) {
+			e.printStackTrace();
+				}
     }
 
     // below are helper methods for your convenience

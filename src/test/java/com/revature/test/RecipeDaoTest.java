@@ -77,10 +77,6 @@ class RecipeDaoTest {
         Recipe expectedRecipe = recipeList.get(0);
         when(preparedStatement.executeQuery()).thenReturn(resultSet);
         when(resultSet.next()).thenReturn(true);
-        when(resultSet.getInt("id")).thenReturn(expectedRecipe.getId());
-        when(resultSet.getString("name")).thenReturn(expectedRecipe.getName());
-        when(resultSet.getString("instructions")).thenReturn(expectedRecipe.getInstructions());
-        when(resultSet.getInt("chef_id")).thenReturn(expectedRecipe.getAuthor().getId());
         when(chefDao.getChefById(anyInt())).thenReturn(expectedRecipe.getAuthor());
 
         // Act

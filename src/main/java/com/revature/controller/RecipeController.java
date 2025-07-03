@@ -4,8 +4,15 @@ import io.javalin.http.Handler;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import com.revature.model.Chef;
+import com.revature.model.Recipe;
 import com.revature.service.AuthenticationService;
 import com.revature.service.RecipeService;
+import com.revature.util.Page;
 
 /**
  * The RecipeController class provides RESTful endpoints for managing recipes.
@@ -30,7 +37,8 @@ public class RecipeController {
      * * @param authService the service used to manage authentication-related operations
      */
     public RecipeController(RecipeService recipeService, AuthenticationService authService) {
-        
+        this.recipeService = recipeService;
+        this.authService = authService;
     }
 
     /**
@@ -39,7 +47,41 @@ public class RecipeController {
      * Responds with a 200 OK status and the list of recipes, or 404 Not Found with a result of "No recipes found".
      */
     public Handler fetchAllRecipes = ctx -> {
-        
+         String term = getParamAsClassOrElse(ctx, "term", String.class, null);
+
+		if (ctx.queryParam("page") != null) {
+
+			int page = getParamAsClassOrElse(ctx, "page", Integer.class, 1);
+			int pageSize = getParamAsClassOrElse(ctx, "pageSize", Integer.class, 10);
+			String sortBy = getParamAsClassOrElse(ctx, "sortBy", String.class, "id");
+			String sortDirection = getParamAsClassOrElse(ctx, "sortDirection", String.class, "asc");
+
+			Page<Recipe> recipePage = recipeService.searchRecipes(term, page, pageSize, sortBy, sortDirection);
+
+            
+			ctx.json(recipePage);
+
+		} else {
+
+			String ingredient = ctx.queryParam("ingredient");
+            String recipeName = ctx.queryParam("name");
+
+            List<Recipe> recipes = new ArrayList<>();
+            if(ingredient == null && recipeName == null) {
+                recipes = recipeService.searchRecipes(null);
+            }
+            else if(ingredient == null && recipeName != null) {
+                recipes = recipeService.searchRecipes(recipeName);
+            }
+            if(recipes.isEmpty()) {
+                ctx.status(404);
+                ctx.result("No recipes found");
+            }
+            else {
+                ctx.status(200);
+                ctx.json(recipes);
+            }
+		}
     };
 
     /**
@@ -50,7 +92,14 @@ public class RecipeController {
      * If unsuccessful, responds with a 404 status code and a result of "Recipe not found".
      */
     public Handler fetchRecipeById = ctx -> {
-        
+        int id = Integer.parseInt(ctx.pathParam("id"));
+        Optional<Recipe> recipe = recipeService.findRecipe(id);
+        if (recipe.isPresent()) {
+            ctx.json(recipe.get());
+            ctx.status(200);
+        } else {
+            ctx.status(404).result("Recipe not found");
+        }
     };
 
     /**
@@ -60,7 +109,20 @@ public class RecipeController {
      * If unauthorized, responds with a 401 Unauthorized status.
      */
     public Handler createRecipe = ctx -> {
-       
+        Chef chef = authService.getChefFromSessionToken(ctx.header("Authorization").split(" ")[1]);
+        if (chef == null) {
+			ctx.status(401);
+		} else {
+
+			Recipe recipe = ctx.bodyAsClass(Recipe.class);
+
+			recipe.setId(0);
+			
+			recipe.setAuthor(chef);
+			recipeService.saveRecipe(recipe);
+
+			ctx.status(201);
+		}
     };
 
     /**
@@ -71,8 +133,23 @@ public class RecipeController {
      * Otherwise, responds with a 404 status and a result of "Recipe not found."
      */
     public Handler deleteRecipe = ctx -> {
+       try {
+        // Parse the recipe ID from the path parameter
         int id = Integer.parseInt(ctx.pathParam("id"));
+
+        // Attempt to delete the recipe
         recipeService.deleteRecipe(id);
+
+        // Assume successful deletion (since the method is void)
+            ctx.status(200).result("Recipe deleted successfully.");
+        } catch (NumberFormatException e) {
+        // Handle invalid ID format
+            ctx.status(404).result("Invalid recipe ID format.");
+        } catch (Exception e) {
+        // Optionally log the exception
+        // e.printStackTrace(); or logger.error("Deletion failed", e);
+            ctx.status(500).result("An error occurred while deleting the recipe.");
+        }
     };
 
     /**
@@ -83,7 +160,18 @@ public class RecipeController {
      * If unsuccessfuly, responds with a 404 status code and a result of "Recipe not found."
      */
     public Handler updateRecipe = ctx -> {
-
+        int id = Integer.parseInt(ctx.pathParam("id"));
+        Recipe recipe = ctx.bodyAsClass(Recipe.class);
+    
+        Optional<Recipe> existingRecipe = recipeService.findRecipe(id);
+        if (!existingRecipe.isPresent()) {
+            ctx.status(404).result("Recipe not found.");
+            return;
+        }
+    
+        recipe.setId(id);
+        recipeService.saveRecipe(recipe);
+        ctx.status(200).json(recipe);
     };
 
     /**

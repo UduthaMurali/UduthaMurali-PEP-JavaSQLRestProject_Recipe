@@ -9,7 +9,11 @@
 --      5. isAdmin: A boolean field to indicate if the chef has admin privileges.
 
 CREATE TABLE CHEF (
-	
+	id SERIAL PRIMARY KEY,
+	username VARCHAR UNIQUE NOT NULL,
+	email VARCHAR UNIQUE NOT NULL,
+	password VARCHAR NOT NULL,
+	is_admin BOOLEAN;
 );
 
 
@@ -22,7 +26,11 @@ CREATE TABLE CHEF (
 --      3. instructions: A non-nullable varchar field to store the recipe's instructions.
 --      4. chef_id: A foreign key that references the 'id' field from the Chef table. Ensure that referential integrity is maintained by cascading deletions.
 CREATE TABLE RECIPE (
-	
+	id SERIAL PRIMARY KEY,
+	name VARCHAR UNIQUE NOT NULL,
+	instructions VARCHAR NOT NULL,
+	chef_id INT,
+	FOREIGN KEY (chef_id) REFERENCES CHEF(id) ON DELETE CASCADE
 );
 
 -- Create Ingredient Table:
@@ -31,8 +39,10 @@ CREATE TABLE RECIPE (
 --      1. id: An auto-incremented primary key to uniquely identify each ingredient.
 --      2. name: A unique and non-nullable varchar field (max 20 characters) to store the ingredient's name.
 CREATE TABLE INGREDIENT (
-	
+	id SERIAL PRIMARY KEY,
+	name VARCHAR(20) UNIQUE NOT NULL
 );
+
 
 -- Recipe_Ingredient Table
 -- This table represents the many-to-many relationship between recipes and ingredients.
@@ -45,8 +55,16 @@ CREATE TABLE INGREDIENT (
 -- 5. unit: A non-nullable varchar field (max 20 characters) to store the unit of the volume.
 -- 6. is_metric: A boolean field to indicate if the unit is in metric. Defaults to false.
 CREATE TABLE RECIPE_INGREDIENT (
-
+	id SERIAL PRIMARY KEY,
+	recipe_id INT NOT NULL,
+	ingredient_id INT NOT NULL,
+	vol DECIMAL,
+	unit VARCHAR(20) NOT NULL,
+	is_metric BOOLEAN DEFAULT FALSE,
+	FOREIGN KEY (recipe_id) REFERENCES RECIPE(id),
+	FOREIGN KEY (ingredient_id) REFERENCES INGREDIENT(id)
 );
+
 
 -- DO NOT EDIT ANY CODE BELOW THIS LINE!
 -- The below code inserts values into the tables you define.
