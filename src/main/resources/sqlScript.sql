@@ -38,9 +38,9 @@ CREATE TABLE RECIPE (
 -- Fields:
 --      1. id: An auto-incremented primary key to uniquely identify each ingredient.
 --      2. name: A unique and non-nullable varchar field (max 20 characters) to store the ingredient's name.
-CREATE TABLE INGREDIENT (
-	id SERIAL PRIMARY KEY,
-	name VARCHAR(20) UNIQUE NOT NULL
+CREATE TABLE ingredients (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL
 );
 
 

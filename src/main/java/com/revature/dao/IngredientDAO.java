@@ -35,8 +35,8 @@ public class IngredientDAO {
      * @param connectionUtil the utility used to connect to the database
      */
     public IngredientDAO(ConnectionUtil connectionUtil) {
-        this.connectionUtil = connectionUtil;
-
+       
+             this.connectionUtil=connectionUtil;
         
     }
 
@@ -47,16 +47,7 @@ public class IngredientDAO {
      * @return the Ingredient object with the specified id.
      */
     public Ingredient getIngredientById(int id) {
-       String sql = "SELECT * FROM INGREDIENT WHERE ID = ?";
-        try (Connection connection = connectionUtil.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setInt(1, id);
-            ResultSet resultSet = statement.executeQuery();
-            return resultSet.next() ? mapSingleRow(resultSet) : null;
-        } catch (SQLException ex) {
-            ex.printStackTrace();
-        }
-
+       
         return null;
     }
 
@@ -67,22 +58,7 @@ public class IngredientDAO {
      * @return the unique identifier of the created Ingredient.
      */
     public int createIngredient(Ingredient ingredient) {
-        String sql = "INSERT INTO INGREDIENT (NAME) VALUES (?)";
-        try (Connection connection = connectionUtil.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            statement.setString(1, ingredient.getName());
-            statement.executeUpdate();
-
-            ResultSet resultSet = statement.getGeneratedKeys();
-            if (resultSet.next()) {
-                return resultSet.getInt(1);
-            } else {
-                throw new RuntimeException("Unable to create ingredient");
-            }
-
-        } catch (SQLException ex) {
-            ex.printStackTrace();
-        }
+        
 
         return 0;
     }
@@ -93,36 +69,7 @@ public class IngredientDAO {
      * @param ingredient the Ingredient object to be deleted.
      */
     public void deleteIngredient(Ingredient ingredient) {
-       String deleteRecipeIngredientSql = "DELETE FROM RECIPE_INGREDIENT WHERE INGREDIENT_ID = ?";
-        String deleteIngredientSql = "DELETE FROM INGREDIENT WHERE ID = ?";
-        Connection connection = connectionUtil.getConnection();
-        try {
-            connection.setAutoCommit(false); // Start transaction
-
-            // Step 1: Delete references in the RECIPE_INGREDIENT table
-            try (PreparedStatement ps = connection.prepareStatement(deleteRecipeIngredientSql)) {
-                ps.setInt(1, ingredient.getId());
-                ps.executeUpdate();
-            }
-
-            // Step 2: Delete the ingredient itself
-            try (PreparedStatement ps = connection.prepareStatement(deleteIngredientSql)) {
-                ps.setInt(1, ingredient.getId());
-                int rowsAffected = ps.executeUpdate();
-                if (rowsAffected == 0) {
-                    throw new RuntimeException("No ingredient found with id: " + ingredient.getId());
-                }
-            }
-
-            connection.commit();
-        } catch (SQLException ex) {
-            try {
-                connection.rollback();
-            } catch (SQLException rollbackEx) {
-                rollbackEx.printStackTrace();
-            }
-            ex.printStackTrace();
-        }
+       
         
     }
 
@@ -132,16 +79,7 @@ public class IngredientDAO {
      * @param ingredient the Ingredient object containing updated information.
      */
     public void updateIngredient(Ingredient ingredient) {
-         String sql = "UPDATE INGREDIENT SET NAME = ? WHERE ID = ?";
-        try (Connection connection = connectionUtil.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, ingredient.getName());
-            statement.setInt(2, ingredient.getId());
-            statement.executeUpdate();
-        } catch (SQLException ex) {
-            ex.printStackTrace();
-        }
-        
+         
     }
 
     /**
@@ -150,14 +88,7 @@ public class IngredientDAO {
      * @return a list of all Ingredient objects.
      */
     public List<Ingredient> getAllIngredients() {
-        String sql = "SELECT * FROM INGREDIENT ORDER BY ID";
-        try (Connection connection = connectionUtil.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
-            ResultSet resultSet = statement.executeQuery();
-            return mapRows(resultSet);
-        } catch (SQLException ex) {
-            ex.printStackTrace();
-        }
+        
 
         return null;
     }
@@ -169,15 +100,7 @@ public class IngredientDAO {
      * @return a Page of Ingredient objects containing the retrieved ingredients.
      */
     public Page<Ingredient> getAllIngredients(PageOptions pageOptions) {
-       String sql = String.format("SELECT * FROM ingredient ORDER BY %s %s", pageOptions.getSortBy(),
-                pageOptions.getSortDirection());
-        try (Connection connection = connectionUtil.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
-            ResultSet resultSet = statement.executeQuery();
-            return pageResults(resultSet, pageOptions);
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
+       
         // If an error occurs, return an empty Page
         return null;
     }
@@ -189,15 +112,7 @@ public class IngredientDAO {
      * @return a list of Ingredient objects that match the search term.
      */
     public List<Ingredient> searchIngredients(String term) {
-        String sql = "SELECT * FROM INGREDIENT WHERE NAME LIKE ? ORDER BY ID";
-        try (Connection connection = connectionUtil.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, "%" + term + "%");
-            ResultSet resultSet = statement.executeQuery();
-            return mapRows(resultSet);
-        } catch (SQLException ex) {
-            throw new RuntimeException("Unable to search ingredients", ex);
-        }
+        return null;
     }
 
     /**
@@ -208,16 +123,7 @@ public class IngredientDAO {
      * @return a Page of Ingredient objects containing the retrieved ingredients.
      */
     public Page<Ingredient> searchIngredients(String term, PageOptions pageOptions) {
-        String sql = String.format("SELECT * FROM ingredient WHERE name LIKE ? ORDER BY %s %s", pageOptions.getSortBy(),
-                pageOptions.getSortDirection());
-        try (Connection connection = connectionUtil.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, "%" + term + "%");
-            ResultSet resultSet = statement.executeQuery();
-            return pageResults(resultSet, pageOptions);
-        } catch (SQLException e) {
-            throw new RuntimeException("Unable to search ingredients by term", e);
-        }
+        return null;
     }
 
     // below are helper methods for your convenience
